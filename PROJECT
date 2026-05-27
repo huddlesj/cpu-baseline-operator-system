@@ -1,0 +1,16 @@
+domain: jk308.com
+layout:
+- go.kubebuilder.io/v4
+projectName: cpu-baseline-operator
+repo: gitlab.jk308.com/testgroup/cpu-baseline-operator
+resources:
+- api:
+    crdVersion: v1
+    namespaced: false
+  controller: true
+  domain: jk308.com
+  group: virt
+  kind: CpuBaselinePolicy
+  path: gitlab.jk308.com/testgroup/cpu-baseline-operator/api/v1alpha1
+  version: v1alpha1
+version: "3"

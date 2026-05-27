@@ -1,0 +1,39 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: cpu-baseline-operator-manager
+rules:
+  - apiGroups:
+      - virt.jk308.com
+    resources:
+      - cpubaselinepolicies
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - virt.jk308.com
+    resources:
+      - cpubaselinepolicies/status
+    verbs:
+      - get
+      - patch
+      - update
+  - apiGroups:
+      - ""
+    resources:
+      - nodes
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - hco.kubevirt.io
+    resources:
+      - hyperconvergeds
+    verbs:
+      - get
+      - list
+      - watch
+      - patch
+      - update

@@ -1,0 +1,15 @@
+apiVersion: virt.jk308.com/v1alpha1
+kind: CpuBaselinePolicy
+metadata:
+  name: cluster
+spec:
+  dryRun: true
+  hyperConvergedName: kubevirt-hyperconverged
+  hyperConvergedNamespace: openshift-cnv
+  nodeSelector:
+    node-role.kubernetes.io/worker: ""
+  preferredModels:
+    - Skylake-Client-IBRS
+    - Haswell-noTSX-IBRS
+    - IvyBridge
+  rejectMixedVendors: true
