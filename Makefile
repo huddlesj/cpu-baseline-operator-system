@@ -1,4 +1,7 @@
-IMAGE ?= quay.io/jk308/cpu-baseline-operator:latest
+VERSION ?= 0.1.0
+IMAGE ?= quay.io/jk308/cpu-baseline-operator:v$(VERSION)
+BUNDLE_IMG ?= quay.io/jk308/cpu-baseline-operator-bundle:v$(VERSION)
+CATALOG_IMG ?= quay.io/jk308/cpu-baseline-operator-catalog:v$(VERSION)
 
 .PHONY: test
 test:
@@ -15,6 +18,34 @@ docker-build:
 .PHONY: docker-push
 docker-push:
 	docker push $(IMAGE)
+
+.PHONY: podman-build
+podman-build:
+	podman build -t $(IMAGE) .
+
+.PHONY: podman-push
+podman-push:
+	podman push $(IMAGE)
+
+.PHONY: bundle
+bundle:
+	cp config/crd/bases/virt.jk308.com_cpubaselinepolicies.yaml bundle/manifests/virt.jk308.com_cpubaselinepolicies.yaml
+
+.PHONY: bundle-build
+bundle-build: bundle
+	podman build -f bundle.Dockerfile -t $(BUNDLE_IMG) .
+
+.PHONY: bundle-push
+bundle-push:
+	podman push $(BUNDLE_IMG)
+
+.PHONY: catalog-build
+catalog-build:
+	podman build -f catalog.Dockerfile -t $(CATALOG_IMG) .
+
+.PHONY: catalog-push
+catalog-push:
+	podman push $(CATALOG_IMG)
 
 .PHONY: install
 install:

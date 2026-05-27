@@ -51,3 +51,29 @@ spec:
 ## Notes
 
 Changing `defaultCPUModel` affects new or restarted VMs. It does not change already running VMIs. Future versions may add per-VM reporting, feature masking, and restart coordination.
+
+## OLM Packaging
+
+The repository includes a `v0.1.0` OLM bundle in `bundle/` and a simple file-based catalog in `catalog/`.
+
+Build images with Podman:
+
+```bash
+make podman-build
+make bundle-build
+make catalog-build
+```
+
+Push images after setting the image variables if needed:
+
+```bash
+make podman-push IMAGE=quay.io/jk308/cpu-baseline-operator:v0.1.0
+make bundle-push BUNDLE_IMG=quay.io/jk308/cpu-baseline-operator-bundle:v0.1.0
+make catalog-push CATALOG_IMG=quay.io/jk308/cpu-baseline-operator-catalog:v0.1.0
+```
+
+The bundle can be validated with:
+
+```bash
+operator-sdk bundle validate ./bundle
+```

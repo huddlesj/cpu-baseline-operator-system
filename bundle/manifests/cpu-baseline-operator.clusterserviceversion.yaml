@@ -1,0 +1,196 @@
+apiVersion: operators.coreos.com/v1alpha1
+kind: ClusterServiceVersion
+metadata:
+  name: cpu-baseline-operator.v0.1.0
+  annotations:
+    alm-examples: |-
+      [
+        {
+          "apiVersion": "virt.jk308.com/v1alpha1",
+          "kind": "CpuBaselinePolicy",
+          "metadata": {
+            "name": "cluster"
+          },
+          "spec": {
+            "dryRun": true,
+            "hyperConvergedName": "kubevirt-hyperconverged",
+            "hyperConvergedNamespace": "openshift-cnv",
+            "nodeSelector": {
+              "node-role.kubernetes.io/worker": ""
+            },
+            "preferredModels": [
+              "Skylake-Client-IBRS",
+              "Haswell-noTSX-IBRS",
+              "IvyBridge"
+            ],
+            "rejectMixedVendors": true
+          }
+        }
+      ]
+    capabilities: Basic Install
+    categories: OpenShift Optional, Virtualization
+    containerImage: quay.io/jk308/cpu-baseline-operator:v0.1.0
+    createdAt: "2026-05-27T00:00:00Z"
+    description: Selects a migration-safe OpenShift Virtualization CPU baseline and applies it to HyperConverged.
+    operators.operatorframework.io/suggested-namespace: cpu-baseline-operator-system
+    repository: https://gitlab.jk308.com/testgroup/cpu-baseline-operator
+    support: jk308.com
+spec:
+  displayName: CPU Baseline Operator
+  description: >-
+    CPU Baseline Operator helps OpenShift Virtualization clusters choose a conservative default CPU model for VM mobility across heterogeneous worker nodes.
+  version: 0.1.0
+  maturity: alpha
+  minKubeVersion: 1.27.0
+  provider:
+    name: jk308.com
+  maintainers:
+    - name: jk308.com
+      email: admin@jk308.com
+  keywords:
+    - OpenShift Virtualization
+    - KubeVirt
+    - CPU baseline
+    - migration
+    - MTV
+  links:
+    - name: CPU Baseline Operator
+      url: https://gitlab.jk308.com/testgroup/cpu-baseline-operator
+  installModes:
+    - type: OwnNamespace
+      supported: true
+    - type: SingleNamespace
+      supported: true
+    - type: MultiNamespace
+      supported: false
+    - type: AllNamespaces
+      supported: true
+  customresourcedefinitions:
+    owned:
+      - name: cpubaselinepolicies.virt.jk308.com
+        version: v1alpha1
+        kind: CpuBaselinePolicy
+        displayName: CPU Baseline Policy
+        description: Defines how the operator selects and applies a cluster CPU model baseline.
+        resources:
+          - version: v1
+            kind: Node
+          - version: v1beta1
+            kind: HyperConverged
+        specDescriptors:
+          - path: dryRun
+            displayName: Dry Run
+            description: Report the selected CPU model without patching HyperConverged.
+            x-descriptors:
+              - urn:alm:descriptor:com.tectonic.ui:booleanSwitch
+          - path: nodeSelector
+            displayName: Node Selector
+            description: Labels used to choose virtualization nodes included in CPU model intersection.
+          - path: preferredModels
+            displayName: Preferred Models
+            description: Ordered CPU model preference list. The first model present in the common intersection is selected.
+          - path: allowNonMigrationLabels
+            displayName: Allow Non-Migration Labels
+            description: Fall back to cpu-model.node.kubevirt.io labels if migration-specific labels are absent.
+            x-descriptors:
+              - urn:alm:descriptor:com.tectonic.ui:booleanSwitch
+          - path: rejectMixedVendors
+            displayName: Reject Mixed Vendors
+            description: Reject common model sets that appear to cross Intel and AMD model families.
+            x-descriptors:
+              - urn:alm:descriptor:com.tectonic.ui:booleanSwitch
+          - path: hyperConvergedName
+            displayName: HyperConverged Name
+            description: Name of the HyperConverged resource to patch.
+          - path: hyperConvergedNamespace
+            displayName: HyperConverged Namespace
+            description: Namespace of the HyperConverged resource to patch.
+        statusDescriptors:
+          - path: selectedModel
+            displayName: Selected Model
+            description: CPU model selected by the latest reconciliation.
+          - path: commonModels
+            displayName: Common Models
+            description: CPU models common across eligible nodes.
+          - path: eligibleNodeCount
+            displayName: Eligible Nodes
+            description: Number of nodes included in the CPU baseline calculation.
+          - path: warnings
+            displayName: Warnings
+            description: Reconciliation warnings.
+          - path: conditions
+            displayName: Conditions
+            description: Latest policy conditions.
+  install:
+    strategy: deployment
+    spec:
+      clusterPermissions:
+        - serviceAccountName: cpu-baseline-operator
+          rules:
+            - apiGroups:
+                - virt.jk308.com
+              resources:
+                - cpubaselinepolicies
+              verbs:
+                - get
+                - list
+                - watch
+            - apiGroups:
+                - virt.jk308.com
+              resources:
+                - cpubaselinepolicies/status
+              verbs:
+                - get
+                - patch
+                - update
+            - apiGroups:
+                - ""
+              resources:
+                - nodes
+              verbs:
+                - get
+                - list
+                - watch
+            - apiGroups:
+                - hco.kubevirt.io
+              resources:
+                - hyperconvergeds
+              verbs:
+                - get
+                - list
+                - watch
+                - patch
+                - update
+      deployments:
+        - name: cpu-baseline-operator-controller-manager
+          spec:
+            replicas: 1
+            selector:
+              matchLabels:
+                app.kubernetes.io/name: cpu-baseline-operator
+            template:
+              metadata:
+                labels:
+                  app.kubernetes.io/name: cpu-baseline-operator
+              spec:
+                serviceAccountName: cpu-baseline-operator
+                containers:
+                  - name: manager
+                    image: quay.io/jk308/cpu-baseline-operator:v0.1.0
+                    imagePullPolicy: IfNotPresent
+                    args:
+                      - --leader-elect
+                    ports:
+                      - name: metrics
+                        containerPort: 8080
+                      - name: health
+                        containerPort: 8081
+                    livenessProbe:
+                      httpGet:
+                        path: /healthz
+                        port: health
+                    readinessProbe:
+                      httpGet:
+                        path: /readyz
+                        port: health
+  apiservicedefinitions: {}
