@@ -3,7 +3,9 @@ package controller
 import (
 	"context"
 	"fmt"
+	"reflect"
 	"sort"
+	"strings"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
@@ -13,9 +15,12 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"
 	ctrl "sigs.k8s.io/controller-runtime"
+	"sigs.k8s.io/controller-runtime/pkg/builder"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/event"
 	"sigs.k8s.io/controller-runtime/pkg/handler"
 	"sigs.k8s.io/controller-runtime/pkg/log"
+	"sigs.k8s.io/controller-runtime/pkg/predicate"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
 	virtv1alpha1 "gitlab.jk308.com/testgroup/cpu-baseline-operator/api/v1alpha1"
@@ -71,15 +76,20 @@ func (r *CpuBaselinePolicyReconciler) Reconcile(ctx context.Context, req ctrl.Re
 		return ctrl.Result{RequeueAfter: 10 * time.Minute}, r.updateStatus(ctx, &policy, status)
 	}
 
-	if err := r.patchHyperConverged(ctx, &policy, selection.SelectedModel); err != nil {
+	patched, err := r.patchHyperConverged(ctx, &policy, selection.SelectedModel)
+	if err != nil {
 		status.Warnings = append(status.Warnings, err.Error())
 		setCondition(&status, policy.Generation, "Ready", metav1.ConditionFalse, "PatchFailed", err.Error())
 		_ = r.updateStatus(ctx, &policy, status)
 		return ctrl.Result{RequeueAfter: 5 * time.Minute}, err
 	}
 
-	logger.Info("patched HyperConverged defaultCPUModel", "model", selection.SelectedModel)
-	setCondition(&status, policy.Generation, "Ready", metav1.ConditionTrue, "Applied", "patched HyperConverged defaultCPUModel")
+	if patched {
+		logger.Info("patched HyperConverged defaultCPUModel", "model", selection.SelectedModel)
+	} else {
+		logger.Info("HyperConverged defaultCPUModel already matches selected model", "model", selection.SelectedModel)
+	}
+	setCondition(&status, policy.Generation, "Ready", metav1.ConditionTrue, "Applied", "HyperConverged defaultCPUModel matches selected model")
 	return ctrl.Result{RequeueAfter: 10 * time.Minute}, r.updateStatus(ctx, &policy, status)
 }
 
@@ -109,7 +119,7 @@ func (r *CpuBaselinePolicyReconciler) discoverNodeModels(ctx context.Context, se
 	return out, len(nodes.Items), nil
 }
 
-func (r *CpuBaselinePolicyReconciler) patchHyperConverged(ctx context.Context, policy *virtv1alpha1.CpuBaselinePolicy, model string) error {
+func (r *CpuBaselinePolicyReconciler) patchHyperConverged(ctx context.Context, policy *virtv1alpha1.CpuBaselinePolicy, model string) (bool, error) {
 	name := policy.Spec.HyperConvergedName
 	if name == "" {
 		name = "kubevirt-hyperconverged"
@@ -124,16 +134,21 @@ func (r *CpuBaselinePolicyReconciler) patchHyperConverged(ctx context.Context, p
 	hc.SetKind("HyperConverged")
 	if err := r.Get(ctx, types.NamespacedName{Name: name, Namespace: namespace}, hc); err != nil {
 		if apierrors.IsNotFound(err) {
-			return fmt.Errorf("HyperConverged %s/%s not found", namespace, name)
+			return false, fmt.Errorf("HyperConverged %s/%s not found", namespace, name)
 		}
-		return err
+		return false, err
+	}
+
+	currentModel, _, _ := unstructured.NestedString(hc.Object, "spec", "defaultCPUModel")
+	if currentModel == model {
+		return false, nil
 	}
 
 	patch := client.MergeFrom(hc.DeepCopy())
-	if err := unstructured.SetNestedField(hc.Object, model, "spec", "configuration", "defaultCPUModel"); err != nil {
-		return err
+	if err := unstructured.SetNestedField(hc.Object, model, "spec", "defaultCPUModel"); err != nil {
+		return false, err
 	}
-	return r.Patch(ctx, hc, patch)
+	return true, r.Patch(ctx, hc, patch)
 }
 
 func (r *CpuBaselinePolicyReconciler) updateStatus(ctx context.Context, policy *virtv1alpha1.CpuBaselinePolicy, status virtv1alpha1.CpuBaselinePolicyStatus) error {
@@ -144,8 +159,8 @@ func (r *CpuBaselinePolicyReconciler) updateStatus(ctx context.Context, policy *
 
 func (r *CpuBaselinePolicyReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	return ctrl.NewControllerManagedBy(mgr).
-		For(&virtv1alpha1.CpuBaselinePolicy{}).
-		Watches(&corev1.Node{}, handler.EnqueueRequestsFromMapFunc(r.policiesForNode)).
+		For(&virtv1alpha1.CpuBaselinePolicy{}, builder.WithPredicates(predicate.GenerationChangedPredicate{})).
+		Watches(&corev1.Node{}, handler.EnqueueRequestsFromMapFunc(r.policiesForNode), builder.WithPredicates(cpuLabelChangedPredicate())).
 		Complete(r)
 }
 
@@ -187,4 +202,38 @@ func setCondition(status *virtv1alpha1.CpuBaselinePolicyStatus, generation int64
 		Message:            message,
 	}
 	status.Conditions = []metav1.Condition{condition}
+}
+
+func cpuLabelChangedPredicate() predicate.Predicate {
+	return predicate.Funcs{
+		CreateFunc: func(event event.CreateEvent) bool {
+			return hasCPULabels(event.Object.GetLabels())
+		},
+		DeleteFunc: func(event event.DeleteEvent) bool {
+			return hasCPULabels(event.Object.GetLabels())
+		},
+		UpdateFunc: func(event event.UpdateEvent) bool {
+			return !reflect.DeepEqual(relevantCPULabels(event.ObjectOld.GetLabels()), relevantCPULabels(event.ObjectNew.GetLabels()))
+		},
+		GenericFunc: func(event event.GenericEvent) bool {
+			return hasCPULabels(event.Object.GetLabels())
+		},
+	}
+}
+
+func relevantCPULabels(labels map[string]string) map[string]string {
+	out := map[string]string{}
+	for key, value := range labels {
+		if strings.HasPrefix(key, cpumodel.MigrationLabelPrefix) ||
+			strings.HasPrefix(key, cpumodel.ModelLabelPrefix) ||
+			strings.HasPrefix(key, "cpu-vendor.node.kubevirt.io/") ||
+			strings.HasPrefix(key, "kubevirt.io/schedulable") {
+			out[key] = value
+		}
+	}
+	return out
+}
+
+func hasCPULabels(labels map[string]string) bool {
+	return len(relevantCPULabels(labels)) > 0
 }
