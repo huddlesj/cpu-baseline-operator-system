@@ -130,7 +130,7 @@ func (r *CpuBaselinePolicyReconciler) patchHyperConverged(ctx context.Context, p
 	}
 
 	patch := client.MergeFrom(hc.DeepCopy())
-	if err := unstructured.SetNestedField(hc.Object, model, "spec", "defaultCPUModel"); err != nil {
+	if err := unstructured.SetNestedField(hc.Object, model, "spec", "configuration", "defaultCPUModel"); err != nil {
 		return err
 	}
 	return r.Patch(ctx, hc, patch)

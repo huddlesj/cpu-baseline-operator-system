@@ -125,8 +125,9 @@ func hasMixedVendorHints(models []string) bool {
 		if strings.Contains(lower, "epyc") || strings.Contains(lower, "opteron") {
 			hasAMD = true
 		}
-		if strings.Contains(lower, "intel") || strings.Contains(lower, "haswell") || strings.Contains(lower, "ivybridge") ||
-			strings.Contains(lower, "sandybridge") || strings.Contains(lower, "skylake") || strings.Contains(lower, "cascadelake") ||
+		if strings.Contains(lower, "intel") || strings.Contains(lower, "westmere") || strings.Contains(lower, "sandybridge") ||
+			strings.Contains(lower, "ivybridge") || strings.Contains(lower, "haswell") || strings.Contains(lower, "broadwell") ||
+			strings.Contains(lower, "skylake") || strings.Contains(lower, "cascadelake") ||
 			strings.Contains(lower, "cooperlake") || strings.Contains(lower, "icelake") {
 			hasIntel = true
 		}

@@ -7,7 +7,7 @@ spec:
   hyperConvergedName: kubevirt-hyperconverged
   hyperConvergedNamespace: openshift-cnv
   nodeSelector:
-    node-role.kubernetes.io/worker: ""
+    kubevirt.io/schedulable: "true"
   preferredModels:
     - Skylake-Client-IBRS
     - Haswell-noTSX-IBRS
