@@ -12,6 +12,7 @@ metadata:
             "name": "cluster"
           },
           "spec": {
+            "apply": false,
             "dryRun": true,
             "hyperConvergedName": "kubevirt-hyperconverged",
             "hyperConvergedNamespace": "openshift-cnv",
@@ -23,6 +24,7 @@ metadata:
               "Haswell-noTSX-IBRS",
               "IvyBridge"
             ],
+            "selectionStrategy": "PreferredOrder",
             "rejectMixedVendors": true
           }
         }
@@ -78,9 +80,14 @@ spec:
           - version: v1beta1
             kind: HyperConverged
         specDescriptors:
+          - path: apply
+            displayName: Apply
+            description: Patch HyperConverged when true. Leave false to report selection and drift only.
+            x-descriptors:
+              - urn:alm:descriptor:com.tectonic.ui:booleanSwitch
           - path: dryRun
             displayName: Dry Run
-            description: Report the selected CPU model without patching HyperConverged.
+            description: Report the selected CPU model without patching HyperConverged. Overrides apply when true.
             x-descriptors:
               - urn:alm:descriptor:com.tectonic.ui:booleanSwitch
           - path: nodeSelector
@@ -89,6 +96,9 @@ spec:
           - path: preferredModels
             displayName: Preferred Models
             description: Ordered CPU model preference list. The first model present in the common intersection is selected.
+          - path: selectionStrategy
+            displayName: Selection Strategy
+            description: Strategy used to pick a model from the common intersection.
           - path: allowNonMigrationLabels
             displayName: Allow Non-Migration Labels
             description: Fall back to cpu-model.node.kubevirt.io labels if migration-specific labels are absent.
@@ -109,12 +119,24 @@ spec:
           - path: selectedModel
             displayName: Selected Model
             description: CPU model selected by the latest reconciliation.
+          - path: selectionStrategy
+            displayName: Selection Strategy
+            description: Effective strategy used by the latest reconciliation.
           - path: commonModels
             displayName: Common Models
             description: CPU models common across eligible nodes.
+          - path: nodeModels
+            displayName: Node Models
+            description: Per-node CPU vendor and migration model data used for selection.
           - path: eligibleNodeCount
             displayName: Eligible Nodes
             description: Number of nodes included in the CPU baseline calculation.
+          - path: applied
+            displayName: Applied
+            description: Whether the selected model currently matches HyperConverged after an apply-enabled reconcile.
+          - path: driftDetected
+            displayName: Drift Detected
+            description: Whether HyperConverged currently differs from the selected model while apply is disabled.
           - path: warnings
             displayName: Warnings
             description: Reconciliation warnings.

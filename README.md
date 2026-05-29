@@ -10,9 +10,9 @@ The first target use case is VMware-to-OpenShift Virtualization migration with M
 - Lists eligible Kubernetes nodes.
 - Reads KubeVirt CPU model labels from nodes.
 - Computes the intersection of migration-compatible CPU models.
-- Chooses a preferred model from the intersection.
-- Patches `HyperConverged.spec.defaultCPUModel` unless `dryRun` is enabled.
-- Reports selected model, common models, node counts, and warnings in status.
+- Chooses a model from the intersection using an explicit selection strategy.
+- Reports selected model, common models, per-node model data, drift, node counts, and warnings in status.
+- Patches `HyperConverged.spec.defaultCPUModel` only when `spec.apply: true` and `spec.dryRun: false`.
 
 ## CPU Labels
 
@@ -36,6 +36,7 @@ kind: CpuBaselinePolicy
 metadata:
   name: cluster
 spec:
+  apply: false
   dryRun: true
   hyperConvergedName: kubevirt-hyperconverged
   hyperConvergedNamespace: openshift-cnv
@@ -45,8 +46,20 @@ spec:
     - Skylake-Client-IBRS
     - Haswell-noTSX-IBRS
     - IvyBridge
+  selectionStrategy: PreferredOrder
   rejectMixedVendors: true
 ```
+
+## Selection Strategies
+
+`spec.selectionStrategy` controls how the operator chooses from the common CPU model intersection:
+
+- `PreferredOrder`: choose the first common model listed in `spec.preferredModels`; if none match, choose the most capable known common model.
+- `MostCapableCommon`: choose the most capable known model in the common intersection.
+- `OldestCommon`: choose the oldest known model in the common intersection.
+- `ManualOnly`: require `spec.preferredModels` to contain a common model.
+
+The default strategy is `PreferredOrder`.
 
 ## Notes
 
@@ -80,12 +93,12 @@ Inspect the result:
 kubectl get cpubaselinepolicy cluster -o yaml
 ```
 
-The sample starts with `dryRun: true`, so it reports the selected model without patching `HyperConverged`.
+The sample starts with `dryRun: true` and `apply: false`, so it reports the selected model and per-node CPU data without patching `HyperConverged`.
 
 To test the actual patch path in a rebuildable lab:
 
 ```bash
-kubectl patch cpubaselinepolicy cluster --type merge -p '{"spec":{"dryRun":false}}'
+kubectl patch cpubaselinepolicy cluster --type merge -p '{"spec":{"apply":true,"dryRun":false}}'
 kubectl get hyperconverged -n openshift-cnv kubevirt-hyperconverged -o jsonpath='{.spec.defaultCPUModel}'
 ```
 
@@ -195,6 +208,12 @@ kubectl get cpubaselinepolicy cluster -o yaml
 If the selected model is correct, enable patching:
 
 ```bash
-kubectl patch cpubaselinepolicy cluster --type merge -p '{"spec":{"dryRun":false}}'
+kubectl patch cpubaselinepolicy cluster --type merge -p '{"spec":{"apply":true,"dryRun":false}}'
 kubectl get hyperconverged -n openshift-cnv kubevirt-hyperconverged -o jsonpath='{.spec.defaultCPUModel}'
+```
+
+To return to report-only mode:
+
+```bash
+kubectl patch cpubaselinepolicy cluster --type merge -p '{"spec":{"apply":false,"dryRun":true}}'
 ```

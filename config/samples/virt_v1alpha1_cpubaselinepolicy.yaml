@@ -3,6 +3,7 @@ kind: CpuBaselinePolicy
 metadata:
   name: cluster
 spec:
+  apply: false
   dryRun: true
   hyperConvergedName: kubevirt-hyperconverged
   hyperConvergedNamespace: openshift-cnv
@@ -12,4 +13,5 @@ spec:
     - Skylake-Client-IBRS
     - Haswell-noTSX-IBRS
     - IvyBridge
+  selectionStrategy: PreferredOrder
   rejectMixedVendors: true

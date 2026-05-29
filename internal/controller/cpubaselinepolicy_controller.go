@@ -50,6 +50,8 @@ func (r *CpuBaselinePolicyReconciler) Reconcile(ctx context.Context, req ctrl.Re
 	status := virtv1alpha1.CpuBaselinePolicyStatus{
 		ObservedNodeCount: int32(observed),
 		EligibleNodeCount: int32(len(nodeModels)),
+		NodeModels:        nodeStatusFromModels(nodeModels),
+		SelectionStrategy: cpumodel.NormalizeStrategy(policy.Spec.SelectionStrategy),
 		LastReconcileTime: &now,
 	}
 	if err != nil {
@@ -59,7 +61,7 @@ func (r *CpuBaselinePolicyReconciler) Reconcile(ctx context.Context, req ctrl.Re
 		return ctrl.Result{RequeueAfter: 5 * time.Minute}, err
 	}
 
-	selection, err := cpumodel.SelectBaseline(nodeModels, policy.Spec.PreferredModels, policy.Spec.RejectMixedVendors)
+	selection, err := cpumodel.SelectBaseline(nodeModels, policy.Spec.PreferredModels, policy.Spec.SelectionStrategy, policy.Spec.RejectMixedVendors)
 	if err != nil {
 		status.Warnings = []string{err.Error()}
 		setCondition(&status, policy.Generation, "Ready", metav1.ConditionFalse, "SelectionFailed", err.Error())
@@ -71,8 +73,15 @@ func (r *CpuBaselinePolicyReconciler) Reconcile(ctx context.Context, req ctrl.Re
 	status.CommonModels = selection.CommonModels
 	status.Warnings = selection.Warnings
 
-	if policy.Spec.DryRun {
-		setCondition(&status, policy.Generation, "Ready", metav1.ConditionTrue, "DryRun", "selected CPU model without patching HyperConverged")
+	if policy.Spec.DryRun || !policy.Spec.Apply {
+		status.DriftDetected = r.hyperConvergedDriftDetected(ctx, &policy, selection.SelectedModel)
+		reason := "ApplyDisabled"
+		message := "selected CPU model without patching HyperConverged; set spec.apply=true to apply"
+		if policy.Spec.DryRun {
+			reason = "DryRun"
+			message = "selected CPU model without patching HyperConverged"
+		}
+		setCondition(&status, policy.Generation, "Ready", metav1.ConditionTrue, reason, message)
 		return ctrl.Result{RequeueAfter: 10 * time.Minute}, r.updateStatus(ctx, &policy, status)
 	}
 
@@ -89,6 +98,8 @@ func (r *CpuBaselinePolicyReconciler) Reconcile(ctx context.Context, req ctrl.Re
 	} else {
 		logger.Info("HyperConverged defaultCPUModel already matches selected model", "model", selection.SelectedModel)
 	}
+	status.Applied = true
+	status.DriftDetected = false
 	setCondition(&status, policy.Generation, "Ready", metav1.ConditionTrue, "Applied", "HyperConverged defaultCPUModel matches selected model")
 	return ctrl.Result{RequeueAfter: 10 * time.Minute}, r.updateStatus(ctx, &policy, status)
 }
@@ -110,6 +121,7 @@ func (r *CpuBaselinePolicyReconciler) discoverNodeModels(ctx context.Context, se
 		}
 		out = append(out, cpumodel.NodeModels{
 			NodeName: node.Name,
+			Vendor:   cpumodel.VendorFromLabels(node.Labels),
 			Models:   models,
 		})
 	}
@@ -120,20 +132,10 @@ func (r *CpuBaselinePolicyReconciler) discoverNodeModels(ctx context.Context, se
 }
 
 func (r *CpuBaselinePolicyReconciler) patchHyperConverged(ctx context.Context, policy *virtv1alpha1.CpuBaselinePolicy, model string) (bool, error) {
-	name := policy.Spec.HyperConvergedName
-	if name == "" {
-		name = "kubevirt-hyperconverged"
-	}
-	namespace := policy.Spec.HyperConvergedNamespace
-	if namespace == "" {
-		namespace = "openshift-cnv"
-	}
-
-	hc := &unstructured.Unstructured{}
-	hc.SetAPIVersion("hco.kubevirt.io/v1beta1")
-	hc.SetKind("HyperConverged")
-	if err := r.Get(ctx, types.NamespacedName{Name: name, Namespace: namespace}, hc); err != nil {
+	hc, err := r.getHyperConverged(ctx, policy)
+	if err != nil {
 		if apierrors.IsNotFound(err) {
+			namespace, name := hyperConvergedNamespacedName(policy)
 			return false, fmt.Errorf("HyperConverged %s/%s not found", namespace, name)
 		}
 		return false, err
@@ -151,6 +153,43 @@ func (r *CpuBaselinePolicyReconciler) patchHyperConverged(ctx context.Context, p
 	return true, r.Patch(ctx, hc, patch)
 }
 
+func (r *CpuBaselinePolicyReconciler) hyperConvergedDriftDetected(ctx context.Context, policy *virtv1alpha1.CpuBaselinePolicy, selectedModel string) bool {
+	hc, err := r.getHyperConverged(ctx, policy)
+	if err != nil {
+		return false
+	}
+	currentModel, _, _ := unstructured.NestedString(hc.Object, "spec", "defaultCPUModel")
+	return currentModel != "" && currentModel != selectedModel
+}
+
+func (r *CpuBaselinePolicyReconciler) getHyperConverged(ctx context.Context, policy *virtv1alpha1.CpuBaselinePolicy) (*unstructured.Unstructured, error) {
+	namespace, name := hyperConvergedNamespacedName(policy)
+	hc := hyperConvergedObject()
+	if err := r.Get(ctx, types.NamespacedName{Name: name, Namespace: namespace}, hc); err != nil {
+		return nil, err
+	}
+	return hc, nil
+}
+
+func hyperConvergedNamespacedName(policy *virtv1alpha1.CpuBaselinePolicy) (string, string) {
+	name := policy.Spec.HyperConvergedName
+	if name == "" {
+		name = "kubevirt-hyperconverged"
+	}
+	namespace := policy.Spec.HyperConvergedNamespace
+	if namespace == "" {
+		namespace = "openshift-cnv"
+	}
+	return namespace, name
+}
+
+func hyperConvergedObject() *unstructured.Unstructured {
+	hc := &unstructured.Unstructured{}
+	hc.SetAPIVersion("hco.kubevirt.io/v1beta1")
+	hc.SetKind("HyperConverged")
+	return hc
+}
+
 func (r *CpuBaselinePolicyReconciler) updateStatus(ctx context.Context, policy *virtv1alpha1.CpuBaselinePolicy, status virtv1alpha1.CpuBaselinePolicyStatus) error {
 	patch := client.MergeFrom(policy.DeepCopy())
 	policy.Status = status
@@ -161,6 +200,7 @@ func (r *CpuBaselinePolicyReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	return ctrl.NewControllerManagedBy(mgr).
 		For(&virtv1alpha1.CpuBaselinePolicy{}, builder.WithPredicates(predicate.GenerationChangedPredicate{})).
 		Watches(&corev1.Node{}, handler.EnqueueRequestsFromMapFunc(r.policiesForNode), builder.WithPredicates(cpuLabelChangedPredicate())).
+		Watches(hyperConvergedObject(), handler.EnqueueRequestsFromMapFunc(r.policiesForHyperConverged), builder.WithPredicates(predicate.GenerationChangedPredicate{})).
 		Complete(r)
 }
 
@@ -172,6 +212,25 @@ func (r *CpuBaselinePolicyReconciler) policiesForNode(ctx context.Context, obj c
 
 	requests := make([]reconcile.Request, 0, len(policies.Items))
 	for _, policy := range policies.Items {
+		requests = append(requests, reconcile.Request{
+			NamespacedName: types.NamespacedName{Name: policy.Name},
+		})
+	}
+	return requests
+}
+
+func (r *CpuBaselinePolicyReconciler) policiesForHyperConverged(ctx context.Context, obj client.Object) []reconcile.Request {
+	var policies virtv1alpha1.CpuBaselinePolicyList
+	if err := r.List(ctx, &policies); err != nil {
+		return nil
+	}
+
+	requests := make([]reconcile.Request, 0, len(policies.Items))
+	for _, policy := range policies.Items {
+		namespace, name := hyperConvergedNamespacedName(&policy)
+		if obj.GetName() != name || obj.GetNamespace() != namespace {
+			continue
+		}
 		requests = append(requests, reconcile.Request{
 			NamespacedName: types.NamespacedName{Name: policy.Name},
 		})
@@ -236,4 +295,16 @@ func relevantCPULabels(labels map[string]string) map[string]string {
 
 func hasCPULabels(labels map[string]string) bool {
 	return len(relevantCPULabels(labels)) > 0
+}
+
+func nodeStatusFromModels(nodes []cpumodel.NodeModels) []virtv1alpha1.CpuBaselineNodeStatus {
+	out := make([]virtv1alpha1.CpuBaselineNodeStatus, 0, len(nodes))
+	for _, node := range nodes {
+		out = append(out, virtv1alpha1.CpuBaselineNodeStatus{
+			NodeName:        node.NodeName,
+			Vendor:          node.Vendor,
+			MigrationModels: append([]string(nil), node.Models...),
+		})
+	}
+	return out
 }

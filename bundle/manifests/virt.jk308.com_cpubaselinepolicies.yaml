@@ -21,6 +21,9 @@ spec:
         - name: Selected
           type: string
           jsonPath: .status.selectedModel
+        - name: Apply
+          type: boolean
+          jsonPath: .spec.apply
         - name: DryRun
           type: boolean
           jsonPath: .spec.dryRun
@@ -37,6 +40,8 @@ spec:
             spec:
               type: object
               properties:
+                apply:
+                  type: boolean
                 dryRun:
                   type: boolean
                 nodeSelector:
@@ -47,6 +52,13 @@ spec:
                   type: array
                   items:
                     type: string
+                selectionStrategy:
+                  type: string
+                  enum:
+                    - PreferredOrder
+                    - MostCapableCommon
+                    - OldestCommon
+                    - ManualOnly
                 allowNonMigrationLabels:
                   type: boolean
                 rejectMixedVendors:
@@ -60,16 +72,35 @@ spec:
               properties:
                 selectedModel:
                   type: string
+                selectionStrategy:
+                  type: string
                 commonModels:
                   type: array
                   items:
                     type: string
+                nodeModels:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      nodeName:
+                        type: string
+                      vendor:
+                        type: string
+                      migrationModels:
+                        type: array
+                        items:
+                          type: string
                 observedNodeCount:
                   type: integer
                   format: int32
                 eligibleNodeCount:
                   type: integer
                   format: int32
+                applied:
+                  type: boolean
+                driftDetected:
+                  type: boolean
                 warnings:
                   type: array
                   items:

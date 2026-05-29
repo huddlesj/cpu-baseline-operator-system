@@ -90,6 +90,13 @@ func (in *CpuBaselinePolicyStatus) DeepCopyInto(out *CpuBaselinePolicyStatus) {
 		*out = make([]string, len(*in))
 		copy(*out, *in)
 	}
+	if in.NodeModels != nil {
+		in, out := &in.NodeModels, &out.NodeModels
+		*out = make([]CpuBaselineNodeStatus, len(*in))
+		for i := range *in {
+			(*in)[i].DeepCopyInto(&(*out)[i])
+		}
+	}
 	if in.Warnings != nil {
 		in, out := &in.Warnings, &out.Warnings
 		*out = make([]string, len(*in))
@@ -113,6 +120,24 @@ func (in *CpuBaselinePolicyStatus) DeepCopy() *CpuBaselinePolicyStatus {
 		return nil
 	}
 	out := new(CpuBaselinePolicyStatus)
+	in.DeepCopyInto(out)
+	return out
+}
+
+func (in *CpuBaselineNodeStatus) DeepCopyInto(out *CpuBaselineNodeStatus) {
+	*out = *in
+	if in.MigrationModels != nil {
+		in, out := &in.MigrationModels, &out.MigrationModels
+		*out = make([]string, len(*in))
+		copy(*out, *in)
+	}
+}
+
+func (in *CpuBaselineNodeStatus) DeepCopy() *CpuBaselineNodeStatus {
+	if in == nil {
+		return nil
+	}
+	out := new(CpuBaselineNodeStatus)
 	in.DeepCopyInto(out)
 	return out
 }
