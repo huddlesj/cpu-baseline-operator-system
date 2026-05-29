@@ -31,7 +31,7 @@ cpu-model.node.kubevirt.io/<model>
 ## Example
 
 ```yaml
-apiVersion: virt.jk308.com/v1alpha1
+apiVersion: virt.redhat.com/v1alpha1
 kind: CpuBaselinePolicy
 metadata:
   name: cluster
@@ -72,7 +72,7 @@ Use this path to test the controller from a workstation before publishing an ope
 Install the CRD:
 
 ```bash
-kubectl apply -f config/crd/bases/virt.jk308.com_cpubaselinepolicies.yaml
+kubectl apply -f config/crd/bases/virt.redhat.com_cpubaselinepolicies.yaml
 ```
 
 Run the controller locally:
@@ -109,17 +109,17 @@ The repository includes a `v0.1.0` OLM bundle in `bundle/` and a simple file-bas
 Build images with Podman. Override the registry values for your environment:
 
 ```bash
-make podman-build IMAGE=quay.io/jk308/cpu-baseline-operator:v0.1.0
-make bundle-build BUNDLE_IMG=quay.io/jk308/cpu-baseline-operator-bundle:v0.1.0
-make catalog-build CATALOG_IMG=quay.io/jk308/cpu-baseline-operator-catalog:v0.1.0
+make podman-build IMAGE=quay.io/redhat/cpu-baseline-operator:v0.1.0
+make bundle-build BUNDLE_IMG=quay.io/redhat/cpu-baseline-operator-bundle:v0.1.0
+make catalog-build CATALOG_IMG=quay.io/redhat/cpu-baseline-operator-catalog:v0.1.0
 ```
 
 Push the images:
 
 ```bash
-make podman-push IMAGE=quay.io/jk308/cpu-baseline-operator:v0.1.0
-make bundle-push BUNDLE_IMG=quay.io/jk308/cpu-baseline-operator-bundle:v0.1.0
-make catalog-push CATALOG_IMG=quay.io/jk308/cpu-baseline-operator-catalog:v0.1.0
+make podman-push IMAGE=quay.io/redhat/cpu-baseline-operator:v0.1.0
+make bundle-push BUNDLE_IMG=quay.io/redhat/cpu-baseline-operator-bundle:v0.1.0
+make catalog-push CATALOG_IMG=quay.io/redhat/cpu-baseline-operator-catalog:v0.1.0
 ```
 
 The bundle can be validated with:
@@ -152,9 +152,9 @@ metadata:
   namespace: openshift-marketplace
 spec:
   sourceType: grpc
-  image: quay.io/jk308/cpu-baseline-operator-catalog:v0.1.0
+  image: quay.io/redhat/cpu-baseline-operator-catalog:v0.1.0
   displayName: CPU Baseline Operator
-  publisher: jk308.com
+  publisher: redhat.com
 ```
 
 Create an operator namespace:

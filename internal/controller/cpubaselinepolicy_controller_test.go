@@ -13,8 +13,8 @@ import (
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
-	virtv1alpha1 "gitlab.jk308.com/testgroup/cpu-baseline-operator/api/v1alpha1"
-	"gitlab.jk308.com/testgroup/cpu-baseline-operator/pkg/cpumodel"
+	virtv1alpha1 "github.com/redhat/cpu-baseline-operator/api/v1alpha1"
+	"github.com/redhat/cpu-baseline-operator/pkg/cpumodel"
 )
 
 func TestReconcileDryRunDoesNotPatchHyperConverged(t *testing.T) {

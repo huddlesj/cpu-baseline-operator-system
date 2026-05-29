@@ -11,11 +11,11 @@ entries:
 schema: olm.bundle
 name: cpu-baseline-operator.v0.1.0
 package: cpu-baseline-operator
-image: quay.io/jk308/cpu-baseline-operator-bundle:v0.1.0
+image: quay.io/redhat/cpu-baseline-operator-bundle:v0.1.0
 properties:
   - type: olm.gvk
     value:
-      group: virt.jk308.com
+      group: virt.redhat.com
       kind: CpuBaselinePolicy
       version: v1alpha1
   - type: olm.package
@@ -24,4 +24,4 @@ properties:
       version: 0.1.0
 relatedImages:
   - name: manager
-    image: quay.io/jk308/cpu-baseline-operator:v0.1.0
+    image: quay.io/redhat/cpu-baseline-operator:v0.1.0

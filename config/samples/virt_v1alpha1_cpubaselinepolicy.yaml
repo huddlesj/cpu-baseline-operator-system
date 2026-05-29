@@ -1,4 +1,4 @@
-apiVersion: virt.jk308.com/v1alpha1
+apiVersion: virt.redhat.com/v1alpha1
 kind: CpuBaselinePolicy
 metadata:
   name: cluster

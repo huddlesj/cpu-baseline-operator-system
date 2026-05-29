@@ -1,4 +1,4 @@
-module gitlab.jk308.com/testgroup/cpu-baseline-operator
+module github.com/redhat/cpu-baseline-operator
 
 go 1.22
 

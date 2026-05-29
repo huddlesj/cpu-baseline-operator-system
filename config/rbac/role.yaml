@@ -4,7 +4,7 @@ metadata:
   name: cpu-baseline-operator-manager
 rules:
   - apiGroups:
-      - virt.jk308.com
+      - virt.redhat.com
     resources:
       - cpubaselinepolicies
     verbs:
@@ -12,7 +12,7 @@ rules:
       - list
       - watch
   - apiGroups:
-      - virt.jk308.com
+      - virt.redhat.com
     resources:
       - cpubaselinepolicies/status
     verbs:

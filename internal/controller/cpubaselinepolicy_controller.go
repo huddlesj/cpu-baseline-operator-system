@@ -23,8 +23,8 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/predicate"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
-	virtv1alpha1 "gitlab.jk308.com/testgroup/cpu-baseline-operator/api/v1alpha1"
-	"gitlab.jk308.com/testgroup/cpu-baseline-operator/pkg/cpumodel"
+	virtv1alpha1 "github.com/redhat/cpu-baseline-operator/api/v1alpha1"
+	"github.com/redhat/cpu-baseline-operator/pkg/cpumodel"
 )
 
 type CpuBaselinePolicyReconciler struct {
@@ -32,8 +32,8 @@ type CpuBaselinePolicyReconciler struct {
 	Scheme *runtime.Scheme
 }
 
-// +kubebuilder:rbac:groups=virt.jk308.com,resources=cpubaselinepolicies,verbs=get;list;watch
-// +kubebuilder:rbac:groups=virt.jk308.com,resources=cpubaselinepolicies/status,verbs=get;update;patch
+// +kubebuilder:rbac:groups=virt.redhat.com,resources=cpubaselinepolicies,verbs=get;list;watch
+// +kubebuilder:rbac:groups=virt.redhat.com,resources=cpubaselinepolicies/status,verbs=get;update;patch
 // +kubebuilder:rbac:groups="",resources=nodes,verbs=get;list;watch
 // +kubebuilder:rbac:groups=hco.kubevirt.io,resources=hyperconvergeds,verbs=get;list;watch;patch;update
 

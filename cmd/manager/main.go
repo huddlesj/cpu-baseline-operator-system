@@ -12,8 +12,8 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/log/zap"
 	metricsserver "sigs.k8s.io/controller-runtime/pkg/metrics/server"
 
-	virtv1alpha1 "gitlab.jk308.com/testgroup/cpu-baseline-operator/api/v1alpha1"
-	"gitlab.jk308.com/testgroup/cpu-baseline-operator/internal/controller"
+	virtv1alpha1 "github.com/redhat/cpu-baseline-operator/api/v1alpha1"
+	"github.com/redhat/cpu-baseline-operator/internal/controller"
 )
 
 var scheme = runtime.NewScheme()
@@ -42,7 +42,7 @@ func main() {
 		Metrics:                metricsserver.Options{BindAddress: metricsAddr},
 		HealthProbeBindAddress: probeAddr,
 		LeaderElection:         enableLeaderElection,
-		LeaderElectionID:       "cpu-baseline-operator.jk308.com",
+		LeaderElectionID:       "cpu-baseline-operator.redhat.com",
 	})
 	if err != nil {
 		ctrl.Log.Error(err, "unable to start manager")

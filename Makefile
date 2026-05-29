@@ -1,7 +1,7 @@
 VERSION ?= 0.1.0
-IMAGE ?= quay.io/jk308/cpu-baseline-operator:v$(VERSION)
-BUNDLE_IMG ?= quay.io/jk308/cpu-baseline-operator-bundle:v$(VERSION)
-CATALOG_IMG ?= quay.io/jk308/cpu-baseline-operator-catalog:v$(VERSION)
+IMAGE ?= quay.io/redhat/cpu-baseline-operator:v$(VERSION)
+BUNDLE_IMG ?= quay.io/redhat/cpu-baseline-operator-bundle:v$(VERSION)
+CATALOG_IMG ?= quay.io/redhat/cpu-baseline-operator-catalog:v$(VERSION)
 
 .PHONY: test
 test:
@@ -29,7 +29,7 @@ podman-push:
 
 .PHONY: bundle
 bundle:
-	cp config/crd/bases/virt.jk308.com_cpubaselinepolicies.yaml bundle/manifests/virt.jk308.com_cpubaselinepolicies.yaml
+	cp config/crd/bases/virt.redhat.com_cpubaselinepolicies.yaml bundle/manifests/virt.redhat.com_cpubaselinepolicies.yaml
 
 .PHONY: bundle-build
 bundle-build: bundle
