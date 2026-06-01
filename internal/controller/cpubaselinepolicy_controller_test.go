@@ -33,7 +33,7 @@ func TestReconcileDryRunDoesNotPatchHyperConverged(t *testing.T) {
 	if err := reconciler.Get(context.Background(), types.NamespacedName{Name: "kubevirt-hyperconverged", Namespace: "openshift-cnv"}, hc); err != nil {
 		t.Fatalf("failed to get HyperConverged: %v", err)
 	}
-	model, _, _ := unstructured.NestedString(hc.Object, "spec", "configuration", "defaultCPUModel")
+	model, _, _ := unstructured.NestedString(hc.Object, "spec", "defaultCPUModel")
 	if model != "IvyBridge" {
 		t.Fatalf("defaultCPUModel = %q, want unchanged IvyBridge", model)
 	}
@@ -66,7 +66,7 @@ func TestReconcileApplyPatchesHyperConverged(t *testing.T) {
 	if err := reconciler.Get(context.Background(), types.NamespacedName{Name: "kubevirt-hyperconverged", Namespace: "openshift-cnv"}, hc); err != nil {
 		t.Fatalf("failed to get HyperConverged: %v", err)
 	}
-	model, _, _ := unstructured.NestedString(hc.Object, "spec", "configuration", "defaultCPUModel")
+	model, _, _ := unstructured.NestedString(hc.Object, "spec", "defaultCPUModel")
 	if model != "Haswell-noTSX-IBRS" {
 		t.Fatalf("defaultCPUModel = %q, want Haswell-noTSX-IBRS", model)
 	}
@@ -145,6 +145,6 @@ func testHyperConverged(defaultModel string) *unstructured.Unstructured {
 	hc := hyperConvergedObject()
 	hc.SetName("kubevirt-hyperconverged")
 	hc.SetNamespace("openshift-cnv")
-	_ = unstructured.SetNestedField(hc.Object, defaultModel, "spec", "configuration", "defaultCPUModel")
+	_ = unstructured.SetNestedField(hc.Object, defaultModel, "spec", "defaultCPUModel")
 	return hc
 }

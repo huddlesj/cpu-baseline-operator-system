@@ -207,13 +207,13 @@ func cpuModelRank(model string) int {
 		"Icelake-Client":           120,
 		"Icelake-Server":           130,
 		// AMD
-		"EPYC":                     200,
-		"EPYC-IBPB":                201,
-		"EPYC-Rome":                210,
-		"EPYC-Rome-v1":             211,
-		"EPYC-Milan":               220,
-		"EPYC-Milan-v1":            221,
-		"EPYC-Genoa":               230,
+		"EPYC":          200,
+		"EPYC-IBPB":     201,
+		"EPYC-Rome":     210,
+		"EPYC-Rome-v1":  211,
+		"EPYC-Milan":    220,
+		"EPYC-Milan-v1": 221,
+		"EPYC-Genoa":    230,
 	}
 	if rank, ok := ranks[model]; ok {
 		return rank

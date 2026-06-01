@@ -16,8 +16,8 @@ spec:
       serviceAccountName: cpu-baseline-operator
       containers:
         - name: manager
-          image: i2.jk308.com:5000/cpu-baseline-operator:latest
-          imagePullPolicy: Always
+          image: quay.io/redhat/cpu-baseline-operator:latest
+          imagePullPolicy: IfNotPresent
           args:
             - --leader-elect
           ports:
