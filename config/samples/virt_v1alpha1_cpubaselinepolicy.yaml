@@ -3,8 +3,8 @@ kind: CpuBaselinePolicy
 metadata:
   name: cluster
 spec:
+  # apply: false — observe-only mode; set to true to patch HyperConverged
   apply: false
-  dryRun: true
   hyperConvergedName: kubevirt-hyperconverged
   hyperConvergedNamespace: openshift-cnv
   nodeSelector:

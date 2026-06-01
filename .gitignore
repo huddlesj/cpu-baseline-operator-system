@@ -3,3 +3,10 @@ vendor/
 *.test
 coverage.out
 .DS_Store
+
+# Credentials and local tooling — never commit these
+kubeconfig*.yaml
+*.kubeconfig
+oc.exe
+oc.zip
+oc

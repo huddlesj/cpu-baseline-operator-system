@@ -141,13 +141,13 @@ func (r *CpuBaselinePolicyReconciler) patchHyperConverged(ctx context.Context, p
 		return false, err
 	}
 
-	currentModel, _, _ := unstructured.NestedString(hc.Object, "spec", "defaultCPUModel")
+	currentModel, _, _ := unstructured.NestedString(hc.Object, "spec", "configuration", "defaultCPUModel")
 	if currentModel == model {
 		return false, nil
 	}
 
 	patch := client.MergeFrom(hc.DeepCopy())
-	if err := unstructured.SetNestedField(hc.Object, model, "spec", "defaultCPUModel"); err != nil {
+	if err := unstructured.SetNestedField(hc.Object, model, "spec", "configuration", "defaultCPUModel"); err != nil {
 		return false, err
 	}
 	return true, r.Patch(ctx, hc, patch)
@@ -158,7 +158,7 @@ func (r *CpuBaselinePolicyReconciler) hyperConvergedDriftDetected(ctx context.Co
 	if err != nil {
 		return false
 	}
-	currentModel, _, _ := unstructured.NestedString(hc.Object, "spec", "defaultCPUModel")
+	currentModel, _, _ := unstructured.NestedString(hc.Object, "spec", "configuration", "defaultCPUModel")
 	return currentModel != "" && currentModel != selectedModel
 }
 
